@@ -8,19 +8,25 @@ import cn.hutool.core.util.RandomUtil;
 import com.qcloud.cos.model.PutObjectResult;
 import com.qcloud.cos.model.ciModel.persistence.CIObject;
 import com.qcloud.cos.model.ciModel.persistence.ImageInfo;
-import com.qcloud.cos.model.ciModel.persistence.ProcessResults;
-import com.qcloud.cos.transfer.Upload;
 import com.tlm.storecollab.common.ErrorCode;
 import com.tlm.storecollab.config.CosClientConfig;
+import com.tlm.storecollab.config.minio.MinioProperties;
 import com.tlm.storecollab.exception.BusinessException;
 import com.tlm.storecollab.manager.CosManager;
+import com.tlm.storecollab.manager.image.WebPThumbnailUtil;
 import com.tlm.storecollab.model.dto.file.UploadPictureResult;
+import com.tlm.storecollab.utils.minio.MinioUtils;
+import io.minio.ObjectWriteResponse;
 import lombok.extern.slf4j.Slf4j;
+import com.tlm.storecollab.manager.image.ImageHandler;
 
 import javax.annotation.Resource;
 import java.io.File;
+import java.io.FileInputStream;
 import java.util.Date;
 import java.util.List;
+
+import static com.tlm.storecollab.constant.PictureConstant.THUMBNAIL_FILENAME;
 
 @Slf4j
 public abstract class PictureUploadTemplate {
@@ -30,6 +36,11 @@ public abstract class PictureUploadTemplate {
 
     @Resource
     private CosClientConfig cosClientConfig;
+
+    @Resource
+    private MinioUtils minioUtils;
+    @Resource
+    private MinioProperties minioProperties;
 
     /**
      * 上传图片
@@ -46,36 +57,39 @@ public abstract class PictureUploadTemplate {
 
         String originalFilename = getOriginalName(inputSource, ext);
         // 自己拼接文件上传路径，而不是使用原始文件名称，可以增强安全性
-        String uploadFilename = String.format("%s_%s.%s", DateUtil.formatDate(new Date()), uuid,
-                FileUtil.getSuffix(originalFilename));
+        String dateInfo = DateUtil.formatDate(new Date());
+        String uploadFilename = String.format("%s_%s.%s", dateInfo, uuid, ext);
         String uploadPath = String.format("%s/%s", uploadPathPrefix, uploadFilename);
         File file = null;
+        File thumbnailFile = null;
         try {
             // 创建临时文件
             file = File.createTempFile(uploadPath, null);
             // 下载文件
             downloadFile(inputSource, file);
-            PutObjectResult putObjectResult = cosManager.putPictureObject(uploadPath, file);
-            // 获取图片信息对象
-            ImageInfo imageInfo = putObjectResult.getCiUploadResult().getOriginalInfo().getImageInfo();
-            ProcessResults processResults = putObjectResult.getCiUploadResult().getProcessResults();
-            List<CIObject> processResultList = processResults.getObjectList();
-            if (CollUtil.isNotEmpty(processResultList)) {
-                CIObject webpObject = processResultList.get(0);
-                // 有缩略图
-                if (processResultList.size() > 1){
-                    CIObject thumbnailObject = processResultList.get(1);
-                    return buildUploadPictureResult(imageInfo, originalFilename, webpObject, thumbnailObject, uploadPath);
-                }
-                return buildUploadPictureResult(imageInfo, webpObject, uploadPath, originalFilename);
+            {
+                // 上传原始文件
+                minioUtils.uploadFile(minioProperties.getBucketName(), uploadPathPrefix, uploadFilename, file);
+                // 上传缩略图
+                String uploadThumbnailName = String.format(THUMBNAIL_FILENAME, (dateInfo + "_" + uuid), "webp");
+                thumbnailFile = File.createTempFile(uploadThumbnailName, null);
+                WebPThumbnailUtil.toWebPThumbnail(file, thumbnailFile, 100, 100, 80, WebPThumbnailUtil.FitMode.CONTAIN);
+                minioUtils.uploadFile(minioProperties.getBucketName(), uploadPathPrefix, uploadThumbnailName, thumbnailFile);
             }
-            return buildUploadPictureResult(imageInfo, uploadPath, file);
+            // 获取图片信息对象
+            ImageHandler.ImageInfo imageInfo = ImageHandler.extractImageInfo(file);
+            UploadPictureResult uploadPictureResult = buildUploadPictureResult(imageInfo, uploadPathPrefix + uploadFilename, uploadFilename, file);
+            uploadPictureResult.setOriginalName(originalFilename);
+
+            return uploadPictureResult;
         } catch (Exception e) {
             log.error("图片上传到对象存储失败", e);
+            log.error(e.getMessage());
             throw new BusinessException(ErrorCode.SYSTEM_ERROR, "上传失败");
         } finally {
             // 临时文件清理
             deleteTempFile(file);
+            deleteTempFile(thumbnailFile);
         }
     }
 
@@ -143,6 +157,57 @@ public abstract class PictureUploadTemplate {
         // 返回可访问的地址
         return uploadPictureResult;
     }
+
+    private UploadPictureResult buildUploadPictureResult(ImageHandler.ImageInfo imageInfo, String accessKey, String filename, File file){
+        UploadPictureResult uploadPictureResult = new UploadPictureResult();
+        String url = generateAccessUrl(minioProperties.getEndpoint(), minioProperties.getBucketName(), accessKey);
+        uploadPictureResult.setAccessKey(accessKey);
+        String thumbnailUrl = generateAccessThumbnailUrl(minioProperties.getEndpoint(), minioProperties.getBucketName(), accessKey);
+        uploadPictureResult.setUrl(url);
+        uploadPictureResult.setThumbnailUrl(thumbnailUrl);
+        uploadPictureResult.setOriginalUrl(url);
+        uploadPictureResult.setPicName(FileUtil.getName(accessKey));
+        uploadPictureResult.setPicSize(file.getTotalSpace());
+        uploadPictureResult.setPicWidth(imageInfo.getWidth());
+        uploadPictureResult.setPicHeight(imageInfo.getHeight());
+
+        // 计算宽高
+        int picWidth = imageInfo.getWidth();
+        int picHeight = imageInfo.getHeight();
+        double picScale = NumberUtil.round(picWidth * 1.0 / picHeight, 2).doubleValue();
+        uploadPictureResult.setPicScale(picScale);
+        uploadPictureResult.setPicFormat(imageInfo.getFormat());
+        uploadPictureResult.setPicAve(imageInfo.getAve());
+        return uploadPictureResult;
+    }
+
+    /**
+     * 生成原始图像访问url
+     * @param endpoint
+     * @param bucketName
+     * @param accessKey
+     * @return
+     */
+    private String generateAccessUrl(String endpoint, String bucketName, String accessKey){
+        StringBuilder sb = new StringBuilder();
+        sb.append(endpoint).append("/").append(bucketName).append("/").append(accessKey);
+        return sb.toString();
+    }
+
+    /**
+     * 生成缩略图访问网址
+     * @param endpoint
+     * @param bucketName
+     * @param accessKey
+     * @return
+     */
+    private String generateAccessThumbnailUrl(String endpoint, String bucketName, String accessKey){
+        StringBuilder sb = new StringBuilder();
+        String[] split = accessKey.split("\\.");
+        sb.append(endpoint).append("/").append(bucketName).append("/").append(String.format(THUMBNAIL_FILENAME, split[0], split[1]));
+        return sb.toString();
+    }
+
 
 
     private UploadPictureResult setUploadPictureResultCertainAttr(ImageInfo imageInfo, String originalFilename, CIObject compressedObj, String uploadPath) {

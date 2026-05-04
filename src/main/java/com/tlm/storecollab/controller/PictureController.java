@@ -59,7 +59,6 @@ public class PictureController {
     @Resource
     private SpaceUserAuthManager spaceUserAuthManager;
 
-    @Resource
     private QuerySimilarPicture querySimilarPicture;
 
 

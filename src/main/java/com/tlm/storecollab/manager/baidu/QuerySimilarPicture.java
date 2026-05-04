@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
  * author: tlm
  */
 
-@Component
+//@Component
 @Slf4j
 public class QuerySimilarPicture {
 

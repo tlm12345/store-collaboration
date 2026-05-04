@@ -1,5 +1,6 @@
 package com.tlm.storecollab.model.dto.file;
 
+import com.tlm.storecollab.model.entity.Picture;
 import lombok.Data;
 
 /**
@@ -17,6 +18,16 @@ public class UploadPictureResult {
      * 缩略图 url
      */
     private String thumbnailUrl;
+
+    /**
+     * 访问图像的key
+     */
+    private String accessKey;
+
+    /**
+     * 图片原始名称
+     */
+    private String originalName;
 
     /**
      * 图片原始地址
@@ -57,4 +68,19 @@ public class UploadPictureResult {
      * 图片主色调
      */
     private String picAve;
+
+    public void uploadPictureResultToPicture(Picture p){
+        p.setUrl(this.getUrl());
+        p.setOriginalUrl(this.getOriginalUrl());
+        p.setName(this.getPicName());
+        p.setPicSize(this.getPicSize());
+        p.setPicWidth(this.getPicWidth());
+        p.setPicHeight(this.getPicHeight());
+        p.setPicScale(this.getPicScale());
+        p.setPicFormat(this.getPicFormat());
+        p.setPicAve(this.getPicAve());
+        p.setOriginalName(this.getPicName());
+        p.setAccessKey(this.getAccessKey());
+        p.setThumbnailUrl(this.getThumbnailUrl());
+    }
 }

@@ -8,7 +8,9 @@
             <id property="id" column="id" />
             <result property="url" column="url" />
             <result property="originalUrl" column="originalUrl" />
+            <result property="thumbnailUrl" column="thumbnailUrl"/>
             <result property="name" column="name" />
+            <result property="originalName" column="originalName"/>
             <result property="introduction" column="introduction" />
             <result property="category" column="category" />
             <result property="tags" column="tags" />
@@ -31,7 +33,7 @@
     </resultMap>
 
     <sql id="Base_Column_List">
-        id,url,originalUrl,name,introduction,category,tags,
+        id,url,originalUrl,thumbnailUrl,name,originalName,introduction,category,tags,
         picSize,picWidth,picHeight,picScale,picFormat,picAve,
         userId,spaceId,createTime,editTime,updateTime,isDelete,
         viewStatus,viewTime,viewer,viewMessage

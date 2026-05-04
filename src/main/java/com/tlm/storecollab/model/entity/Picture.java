@@ -33,6 +33,21 @@ public class Picture implements Serializable {
     private String originalUrl;
 
     /**
+     * 图像的原始名称
+     */
+    private String originalName;
+
+    /**
+     * 缩略图地址
+     */
+    private String thumbnailUrl;
+
+    /**
+     * 用来访问图像的key的前缀， 比如public/images.jpeg, accessKey=public/
+     */
+    private String accessKey;
+
+    /**
      * 图片名称
      */
     private String name;

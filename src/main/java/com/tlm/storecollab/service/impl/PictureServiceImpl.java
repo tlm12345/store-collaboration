@@ -45,6 +45,7 @@ import com.tlm.storecollab.mapper.PictureMapper;
 import com.tlm.storecollab.service.SpaceService;
 import com.tlm.storecollab.service.UserService;
 import com.tlm.storecollab.utils.ImageColorUtil.ColorUtil;
+import com.tlm.storecollab.utils.minio.MinioUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -55,6 +56,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+
+import static com.tlm.storecollab.constant.PictureConstant.PRIVATE_KEY;
+import static com.tlm.storecollab.constant.PictureConstant.PUBLIC_KEY;
 
 /**
 * @author tlm
@@ -86,6 +90,9 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
 
     @Resource
     private StringRedisTemplate stringRedisTemplate;
+
+    @Resource
+    private MinioUtils minioUtils;
 
     Cache<String, String> LOCAL_CACHE = Caffeine.newBuilder()
             .maximumSize(10_000)
@@ -154,16 +161,17 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         }
 
         // 上传图片到对象存储中
-        UploadPictureResult uploadPictureResult = pictureUploadTemplate.uploadPicture(inputSource, "public");
-        picture.setUrl(uploadPictureResult.getUrl());
-        picture.setOriginalUrl(uploadPictureResult.getOriginalUrl());
-        picture.setName(uploadPictureResult.getPicName());
-        picture.setPicSize(uploadPictureResult.getPicSize());
-        picture.setPicWidth(uploadPictureResult.getPicWidth());
-        picture.setPicHeight(uploadPictureResult.getPicHeight());
-        picture.setPicScale(uploadPictureResult.getPicScale());
-        picture.setPicFormat(uploadPictureResult.getPicFormat());
-        picture.setPicAve(uploadPictureResult.getPicAve());
+        String uploadPrefix = null;
+        if (space != null){
+            // 上传到私人空间
+            uploadPrefix = String.format(PRIVATE_KEY, userId, "");
+        }else {
+            // 上传到公共空间
+            uploadPrefix = String.format(PUBLIC_KEY, "");
+
+        }
+        UploadPictureResult uploadPictureResult = pictureUploadTemplate.uploadPicture(inputSource, uploadPrefix);
+        uploadPictureResult.uploadPictureResultToPicture(picture);
         picture.setUserId(userId);
 
         if (opPrivate){

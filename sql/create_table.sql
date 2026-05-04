@@ -28,6 +28,10 @@ create table if not exists picture
     id           bigint auto_increment comment 'id' primary key,
     url          varchar(512)                       not null comment '图片 url',
     name         varchar(128)                       not null comment '图片名称',
+    originalUrl varchar(512)                        not null default 'unknown' comment '原始图片url',
+    thumbnailUrl varchar(1024)                      null comment '图片的缩略图url',
+    picAve varchar(32)                              null comment '图片平均色(主色调)',
+    accessKey varchar(256)                          not null comment '图片文件的访问key, 比如 private/{userId}/{fileName}',
     introduction varchar(512)                       null comment '简介',
     category     varchar(64)                        null comment '分类',
     tags         varchar(512)                       null comment '标签（JSON 数组）',
@@ -55,9 +59,10 @@ ALTER TABLE picture
     ADD COLUMN viewMessage varchar(512)      null comment '审核理由（原因）',
     ADD INDEX idx_viewer (viewer),
     ADD INDEX idx_viewMessage (viewMessage);
-
+-- 添加新列
 ALTER TABLE picture
-    ADD COLUMN originalUrl varchar(512) not null comment '原始图片url';
+    ADD COLUMN spaceId bigint null comment '空间 id(为空表示公共空间)';
+
 
 -- 空间表
 create table if not exists space
@@ -79,16 +84,10 @@ create table if not exists space
     INDEX idx_spaceLevel (spaceLevel) -- 提升基于空间级别的查询性能
 ) comment '空间' collate = utf8mb4_unicode_ci;
 
--- 添加新列
-ALTER TABLE picture
-    ADD COLUMN spaceId bigint null comment '空间 id(为空表示公共空间)';
 
 -- 创建索引
 CREATE INDEX idx_spaceId ON picture (spaceId);
 
--- 为图片表添加picAve字段
-ALTER TABLE picture
-    ADD COLUMN picAve varchar(32) null comment '图片平均色(主色调)';
 
 # 首先，仍然是5个固定字段：id, createTime, editTime, updateTime, isDelete。然后，需要保存创建任务的相关信息，这些信息来源于API的响应结果，主要有request_id, task_id, task_status, code, message。另外，还需要记录是谁创建了这个任务，所以需要userId.
 
