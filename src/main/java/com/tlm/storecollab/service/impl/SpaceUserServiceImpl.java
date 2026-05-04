@@ -1,6 +1,7 @@
 package com.tlm.storecollab.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.tlm.storecollab.common.DeleteRequest;
@@ -178,12 +179,22 @@ public class SpaceUserServiceImpl extends ServiceImpl<SpaceUserMapper, SpaceUser
         qw.eq(spaceId != null && spaceId > 0, "spaceId", spaceId);
         qw.eq(userId != null && userId > 0, "userId", userId);
         SpaceRoleEnum sRoleEnum = SpaceRoleEnum.getEnumByValue(spaceRole);
-        qw.eq(sRoleEnum != null, "spaceRole", sRoleEnum.getValue());
+        String sRoleValue = ObjectUtil.isEmpty(sRoleEnum) ? null : sRoleEnum.getValue();
+        qw.eq(sRoleEnum != null, "spaceRole", sRoleValue);
 
         // 创建时间在createTime之后
         qw.ge(createTime != null, "createTime", createTime);
 
         return qw;
+    }
+
+    @Override
+    public List<SpaceUser> listAllSpaceofUserJoined(Long userId) {
+        QuerySpaceUserRequest querySpaceUserRequest = new QuerySpaceUserRequest();
+        querySpaceUserRequest.setUserId(userId);
+
+        List<SpaceUser> spaceUsers = this.querySpaceUserWithCondition(querySpaceUserRequest);
+        return spaceUsers;
     }
 }
 

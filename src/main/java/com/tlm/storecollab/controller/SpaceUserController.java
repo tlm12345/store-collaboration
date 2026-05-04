@@ -91,4 +91,14 @@ public class SpaceUserController {
         List<SpaceUser> spaceUserList = spaceUserService.querySpaceUserWithCondition(querySpaceUserRequest);
         return ResultUtils.success(spaceUserList);
     }
+
+    @GetMapping("/list/joined_space")
+    public BaseResponse<List<SpaceUser>> listAllSpaceofIJoined(HttpServletRequest request){
+        User loginUser = userService.getLoginUser(request);
+        Long id = loginUser.getId();
+
+        List<SpaceUser> spaceUsers = spaceUserService.listAllSpaceofUserJoined(id);
+
+        return ResultUtils.success(spaceUsers);
+    }
 }

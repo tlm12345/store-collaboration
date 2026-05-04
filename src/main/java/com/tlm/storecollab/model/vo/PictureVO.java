@@ -98,6 +98,16 @@ public class PictureVO implements Serializable {
     private Date createTime;
 
     /**
+     * 当前审核状态
+     */
+    private Integer viewStatus;
+
+    /**
+     * 审核时间
+     */
+    private Date viewTime;
+
+    /**
      * 权限列表
      */
     private List<String> permissionList = new ArrayList<>();

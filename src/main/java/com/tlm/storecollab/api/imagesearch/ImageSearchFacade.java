@@ -10,6 +10,7 @@ import java.util.List;
 /**
  * 以图搜图
  */
+@Deprecated
 public class ImageSearchFacade {
 
     public static List<ImageSearchResult> getImageSearchResult(String imageUrl)

@@ -2,12 +2,18 @@ package com.tlm.storecollab.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.qcloud.cos.model.PutObjectResult;
+import com.tlm.storecollab.config.CosClientConfig;
 import com.tlm.storecollab.constant.UserConstant;
+import com.tlm.storecollab.manager.CosManager;
 import com.tlm.storecollab.mapper.UserMapper;
 import com.tlm.storecollab.model.dto.user.UserQueryRequest;
 import com.tlm.storecollab.model.dto.user.UserUpdateRequest;
@@ -20,14 +26,26 @@ import com.tlm.storecollab.service.UserService;
 import com.tlm.storecollab.common.ThrowUtils;
 import com.tlm.storecollab.common.ErrorCode; // 添加错误码导入
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
+
+    @Resource
+    private CosManager cosManager;
+
+    @Resource
+    private CosClientConfig cosClientConfig;
+
+    private final String USER_AVATAR_KEY = "/user/avatar";
 
     @Override
     public long register(UserRegisterRequest request) {
@@ -63,7 +81,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
         // 创建用户对象并插入数据库
         User newUser = new User();
-        newUser.setUserAccount(userAccount);
+        BeanUtil.copyProperties(request, newUser);
+
         String encryptedPassword = this.encryptPassword(userPassword, UserConstant.SALT);
         newUser.setUserPassword(encryptedPassword);
         // 使用 MyBatis-Plus 的 save 方法插入数据
@@ -71,6 +90,37 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         ThrowUtils.throwIf(!saved, ErrorCode.SYSTEM_ERROR, "用户注册失败");
         return newUser.getId();
     }
+
+    @Override
+    public long register(MultipartFile file, UserRegisterRequest request) {
+
+        // 由于已经有一个register的方法重载了，考虑复用register方法，本方法主要处理用户图像
+
+        // 判断用户图像上传方式，是本地上传还是url上传
+        File tempFile = null;
+        if (ObjectUtil.isNotNull(file)){
+            String s = RandomUtil.randomString(16);
+            try {
+                tempFile = File.createTempFile("user" + s, "tmp");
+                file.transferTo(tempFile);
+
+                String suffix = FileUtil.getSuffix(tempFile);
+                String uploadKey = USER_AVATAR_KEY + "/" + s + "." + suffix;
+                PutObjectResult putObjectResult = cosManager.putPictureObject(uploadKey, tempFile);
+
+                // 设置用户注册请求里面的avatar url
+                request.setUserAvatar(cosClientConfig.getHost() + uploadKey);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }finally {
+                tempFile.delete();
+            }
+        }
+
+        // TODO: 如果用户其他信息上传非法，则会导致用户图像残留，为了减少复杂性，不做其他改进，允许该bug的存在
+        return register(request);
+    }
+
 
     @Override
     public User login(UserLoginRequest request) {

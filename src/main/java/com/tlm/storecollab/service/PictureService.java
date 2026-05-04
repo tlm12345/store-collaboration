@@ -7,7 +7,6 @@ import com.tlm.storecollab.model.entity.Picture;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.tlm.storecollab.model.entity.User;
 import com.tlm.storecollab.model.vo.PictureVO;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 

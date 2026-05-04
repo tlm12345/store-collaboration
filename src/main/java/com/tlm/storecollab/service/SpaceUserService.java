@@ -75,4 +75,9 @@ public interface SpaceUserService extends IService<SpaceUser> {
      * 根据查询请求构造querywrapper
      */
     public QueryWrapper<SpaceUser> getQueryWrapper(QuerySpaceUserRequest querySpaceUserRequest);
+
+    /**
+     * 根据用户id查询该用户加入的所有空间
+     */
+    public List<SpaceUser> listAllSpaceofUserJoined(Long userId);
 }

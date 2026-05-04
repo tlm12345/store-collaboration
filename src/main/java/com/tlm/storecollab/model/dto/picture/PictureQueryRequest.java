@@ -98,4 +98,14 @@ public class PictureQueryRequest extends PageRequest implements Serializable{
      * 私人空间id
      */
     private Long spaceId;
+
+    /**
+     * 当前审核状态
+     */
+    private Integer viewStatus;
+
+    /**
+     * 审核时间
+     */
+    private Date viewTime;
 }

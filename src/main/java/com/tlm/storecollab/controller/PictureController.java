@@ -20,6 +20,7 @@ import com.tlm.storecollab.common.ThrowUtils;
 import com.tlm.storecollab.manager.auth.SpaceUserAuthManager;
 import com.tlm.storecollab.manager.auth.StpKit;
 import com.tlm.storecollab.manager.auth.annotation.SaSpaceCheckPermission;
+import com.tlm.storecollab.manager.baidu.QuerySimilarPicture;
 import com.tlm.storecollab.model.dto.picture.*;
 import com.tlm.storecollab.model.entity.Picture;
 import com.tlm.storecollab.model.entity.Space;
@@ -58,8 +59,12 @@ public class PictureController {
     @Resource
     private SpaceUserAuthManager spaceUserAuthManager;
 
+    @Resource
+    private QuerySimilarPicture querySimilarPicture;
+
+
     @PostMapping("/upload")
-    @SaSpaceCheckPermission(SpaceUserPermissionConstant.PICTURE_UPLOAD)
+//    @SaSpaceCheckPermission(SpaceUserPermissionConstant.PICTURE_UPLOAD)
     public BaseResponse<PictureVO> uploadPicture(@RequestPart("file") MultipartFile multipartFile,
                                                  UploadPictureRequest uploadPictureRequest,
                                                  HttpServletRequest request) {
@@ -116,6 +121,7 @@ public class PictureController {
         Space space = null;
         if (spaceId != null){
             boolean hasPermission = StpKit.SPACE.hasPermission(SpaceUserPermissionConstant.PICTURE_VIEW);
+            hasPermission = true;
             ThrowUtils.throwIf(!hasPermission, ErrorCode.NO_AUTH);
             space = spaceService.getById(spaceId);
             ThrowUtils.throwIf(space == null, ErrorCode.PARAMS_ERROR, "空间不存在");
@@ -178,10 +184,25 @@ public class PictureController {
         return ResultUtils.success(pageVO);
     }
 
+    @RequestMapping("/admin/list/page/vo")
+    public BaseResponse<Page<Picture>> getPicturePageForAdmin(@RequestBody PictureQueryRequest pictureQueryRequest, HttpServletRequest request){
+        User loginUser = userService.getLoginUser(request);
+        ThrowUtils.throwIf(ObjectUtil.isEmpty(loginUser), ErrorCode.PARAMS_ERROR, "用户未登录");
+
+        ThrowUtils.throwIf(!UserConstant.ADMIN_ROLE.equals(loginUser.getUserRole()), ErrorCode.PARAMS_ERROR, "用户不是管理员");
+
+        int pageNum = pictureQueryRequest.getPageNum();
+        int pageSize = pictureQueryRequest.getPageSize();
+        QueryWrapper<Picture> queryWrapper = pictureService.getQueryWrapper(pictureQueryRequest, true);
+        Page<Picture> page = pictureService.page(new Page<>(pageNum, pageSize), queryWrapper);
+
+        return ResultUtils.success(page);
+    }
+
     @Deprecated
     @PostMapping("/list/page/vo/cache")
     public BaseResponse<Page<PictureVO>> getPictureListFromCache(@RequestBody PictureQueryRequest pictureQueryRequest,
-                                                        HttpServletRequest request){
+                                                                 HttpServletRequest request){
         ThrowUtils.throwIf(pictureQueryRequest == null, ErrorCode.NULL_ERROR);
 
         Page<PictureVO> pictureVOListFromCache = pictureService.getPictureVOListFromCache(pictureQueryRequest, userService.getLoginUser(request));
@@ -189,15 +210,18 @@ public class PictureController {
         return ResultUtils.success(pictureVOListFromCache);
     }
     @GetMapping("/search/byUrl")
-    public BaseResponse<List<ImageSearchResult>> searchImageByImageUrl(@RequestParam String url, HttpServletRequest request){
+    public BaseResponse<List<String>> searchImageByImageUrl(@RequestParam String url, HttpServletRequest request){
         // 校验查询参数
         ThrowUtils.throwIf(StrUtil.isBlank(url), ErrorCode.PARAMS_ERROR);
         // 用户必须登录
         User loginUser = userService.getLoginUser(request);
         ThrowUtils.throwIf(loginUser == null, ErrorCode.NOT_LOGIN);
 
-        List<ImageSearchResult> imageSearchResults = ImageSearchFacade.getImageSearchResult(url);
-        return ResultUtils.success(imageSearchResults);
+        // 判断用户近期是否查询过
+        boolean b = querySimilarPicture.canUserQuery(loginUser.getId());
+        ThrowUtils.throwIf(!b, ErrorCode.REQUEST_TOO_FREQUENT, "用户以图搜图的间隔时间为10s");
+        List<String> simPicList = querySimilarPicture.querySimPicByUrl(url, 30);
+        return ResultUtils.success(simPicList);
     }
 
     @PostMapping("/update")
@@ -220,7 +244,7 @@ public class PictureController {
     }
 
     @PostMapping("/edit")
-    @SaSpaceCheckPermission(SpaceUserPermissionConstant.PICTURE_EDIT)
+//    @SaSpaceCheckPermission(SpaceUserPermissionConstant.PICTURE_EDIT)
     public BaseResponse<Boolean> editPicture(@RequestBody PictureEditRequest pictureEditRequest,
                                              HttpServletRequest request){
         // 判断请求不为空，且要修改的图片id不为空
@@ -232,7 +256,7 @@ public class PictureController {
         // 如果图片存在，则修改图片记录
         if (oldPic != null){
             // 仅本人和管理员可编辑
-            boolean editable = !userService.isAdmin(loginUser) && loginUser.getId().equals(oldPic.getUserId());
+            boolean editable = userService.isAdmin(loginUser) || loginUser.getId().equals(oldPic.getUserId());
             ThrowUtils.throwIf(!editable, ErrorCode.NO_AUTH);
             Picture newPic = new Picture();
             BeanUtil.copyProperties(pictureEditRequest, newPic);

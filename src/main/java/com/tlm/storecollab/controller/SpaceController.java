@@ -4,34 +4,28 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.core.conditions.query.Query;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.tlm.storecollab.annotation.AuthCheck;
 import com.tlm.storecollab.common.*;
 import com.tlm.storecollab.constant.UserConstant;
 import com.tlm.storecollab.exception.BusinessException;
-import com.tlm.storecollab.model.dto.picture.*;
 import com.tlm.storecollab.model.dto.space.SpaceCreateRequest;
 import com.tlm.storecollab.model.dto.space.SpaceUpdateRequest;
 import com.tlm.storecollab.model.entity.Picture;
 import com.tlm.storecollab.model.entity.Space;
 import com.tlm.storecollab.model.entity.User;
 import com.tlm.storecollab.model.enums.SpaceLevelEnum;
-import com.tlm.storecollab.model.vo.PictureVO;
 import com.tlm.storecollab.model.vo.SpaceVO;
 import com.tlm.storecollab.model.vo.UserVO;
 import com.tlm.storecollab.service.PictureService;
 import com.tlm.storecollab.service.SpaceService;
 import com.tlm.storecollab.service.UserService;
 import lombok.extern.slf4j.Slf4j;
-import net.bytebuddy.implementation.bytecode.Throw;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
-import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
@@ -161,6 +155,19 @@ public class SpaceController {
         SpaceVO spaceVO = SpaceVO.objToVO(space);
         spaceVO.setUserVO(UserVO.objToVO(user));
 
+        return ResultUtils.success(spaceVO);
+    }
+
+    @GetMapping("/myspace")
+    public BaseResponse<SpaceVO> getCurrentUserSpace(HttpServletRequest request){
+        User loginUser = userService.getLoginUser(request);
+        Long userId = loginUser.getId();
+        QueryWrapper<Space> wrapper = new QueryWrapper<>();
+        wrapper.eq("userId", userId);
+        Space space = spaceService.getOne(wrapper);
+        ThrowUtils.throwIf(ObjectUtil.isNull(space), ErrorCode.NULL_ERROR, "你还没有私人空间");
+        SpaceVO spaceVO = new SpaceVO();
+        BeanUtil.copyProperties(space, spaceVO);
         return ResultUtils.success(spaceVO);
     }
 }

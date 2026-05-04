@@ -11,6 +11,7 @@ import com.tlm.storecollab.model.dto.space.SpaceUpdateRequest;
 import com.tlm.storecollab.model.dto.spaceuser.AddSpaceUserRequest;
 import com.tlm.storecollab.model.entity.Picture;
 import com.tlm.storecollab.model.entity.Space;
+import com.tlm.storecollab.model.entity.SpaceUser;
 import com.tlm.storecollab.model.entity.User;
 import com.tlm.storecollab.model.enums.SpaceLevelEnum;
 import com.tlm.storecollab.model.enums.SpaceRoleEnum;
@@ -162,6 +163,7 @@ public class SpaceServiceImpl extends ServiceImpl<SpaceMapper, Space>
         // 判断用户id是否与空间的私人id一致，不一致，无权限，抛出异常；一致，直接返回。
         ThrowUtils.throwIf(!ObjUtil.equals(userId, space.getUserId()), ErrorCode.NO_AUTH, "无权限");
     }
+
 }
 
 

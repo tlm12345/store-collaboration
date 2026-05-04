@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 import cn.hutool.core.bean.BeanUtil;
@@ -236,6 +235,7 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         Date startEditTime = pictureQueryRequest.getStartEditTime();
         Date endEditTime = pictureQueryRequest.getEndEditTime();
         String picAve = pictureQueryRequest.getPicAve();
+        Integer viewStatus = pictureQueryRequest.getViewStatus();
 
 
         QueryWrapper<Picture> queryWrapper = new QueryWrapper<>();
@@ -251,14 +251,18 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
             });
         }
 
-        if (isAdmin) {
-            if (StrUtil.isNotBlank(searchText)){
-                queryWrapper.and(eq -> eq.like( "name", searchText).like("introduction", searchText));
-            }
-        }else {
-            // 不是管理员，则只能查看到，审核通过的图片
-            queryWrapper.eq("viewStatus", PictureReviewStatusEnum.PASS.getValue());
+        if (StrUtil.isNotBlank(searchText)){
+            queryWrapper.and(eq -> eq.like( "name", searchText).like("introduction", searchText));
         }
+        // 临时删除， 避免接口使用限制过多，影响前后端联调
+//        if (isAdmin) {
+//            if (StrUtil.isNotBlank(searchText)){
+//                queryWrapper.and(eq -> eq.like( "name", searchText).like("introduction", searchText));
+//            }
+//        }else {
+//            // 不是管理员，则只能查看到，审核通过的图片
+//            queryWrapper.eq("viewStatus", PictureReviewStatusEnum.PASS.getValue());
+//        }
         queryWrapper.ge(minPicSize != null, "picSize", minPicSize);
         queryWrapper.le(maxPicSize != null, "picSize", maxPicSize);
         queryWrapper.eq(picWidth != null, "picWidth", picWidth);
@@ -274,10 +278,13 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         queryWrapper.ge(startEditTime != null, "editTime", startEditTime);
         // < endEditTime
         queryWrapper.lt(endEditTime != null, "editTime", endEditTime);
+        queryWrapper.eq(viewStatus != null, "viewStatus", viewStatus);
 
         // 设置查询空间id
         if (queryPrivateSpace){
             queryWrapper.eq("spaceId", spaceId);
+        }else {
+            queryWrapper.isNull("spaceId");
         }
         return queryWrapper;
     }

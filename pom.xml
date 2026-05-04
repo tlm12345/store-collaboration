@@ -94,6 +94,10 @@
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-pool2</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>com.mysql</groupId>
@@ -132,6 +136,17 @@
             <artifactId>spring-websocket</artifactId>
             <version>5.3.24</version>
         </dependency>
+
+        <!-- Source: https://mvnrepository.com/artifact/com.microsoft.playwright/playwright -->
+        <!-- playwright 依赖-->
+        <dependency>
+            <groupId>com.microsoft.playwright</groupId>
+            <artifactId>playwright</artifactId>
+            <version>1.58.0</version>
+            <scope>compile</scope>
+        </dependency>
+
+
     </dependencies>
     <dependencyManagement>
         <dependencies>

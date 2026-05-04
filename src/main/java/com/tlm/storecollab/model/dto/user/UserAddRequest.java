@@ -31,6 +31,16 @@ public class UserAddRequest implements Serializable {
     private String userProfile;
 
     /**
+     * 密码
+     */
+    private String userPassword;
+
+    /**
+     * 确认密码
+     */
+    private String confirmPassword;
+
+    /**
      * 用户角色: user, admin
      */
     private String userRole;

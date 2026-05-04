@@ -19,7 +19,7 @@ public class QuerySpaceUserRequest {
     private Long spaceId;
 
     /**
-     * 创建用户 id
+     * 用户 id
      */
     private Long userId;
 

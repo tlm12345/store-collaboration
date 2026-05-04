@@ -9,6 +9,7 @@ import cn.hutool.http.HttpUtil;
 import cn.hutool.http.Method;
 import com.tlm.storecollab.common.ErrorCode;
 import com.tlm.storecollab.common.ThrowUtils;
+import com.tlm.storecollab.constant.CapacityUnit;
 import com.tlm.storecollab.exception.BusinessException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -57,7 +58,7 @@ public class UrlUpload extends PictureUploadTemplate{
             String length = response.header("Content-Length");
             long lenSize = Long.parseLong(length);
             // 如果是图片，获取其内容大小，不超过2MB就通过校验
-            ThrowUtils.throwIf(lenSize > 2 * 1024 * 1024, ErrorCode.FILE_TOO_BIG_ERROR, "文件太大超过上限");
+            ThrowUtils.throwIf(lenSize > 2 * CapacityUnit.MB, ErrorCode.FILE_TOO_BIG_ERROR, "文件太大超过上限");
 
             // 返回文件类型后缀
             return contentType.toLowerCase().substring(6);

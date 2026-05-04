@@ -3,6 +3,7 @@ package com.tlm.storecollab.api.imagesearch.model;
 import lombok.Data;
 
 @Data
+@Deprecated
 public class ImageSearchResult {
 
     /**

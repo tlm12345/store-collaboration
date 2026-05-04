@@ -1,25 +1,11 @@
 package com.tlm.storecollab.controller;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.util.ObjUtil;
-import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.tlm.storecollab.annotation.AuthCheck;
-import com.tlm.storecollab.api.imagesearch.ImageSearchFacade;
-import com.tlm.storecollab.api.imagesearch.model.ImageSearchResult;
 import com.tlm.storecollab.common.*;
-import com.tlm.storecollab.constant.UserConstant;
-import com.tlm.storecollab.exception.BusinessException;
-import com.tlm.storecollab.model.dto.picture.*;
 import com.tlm.storecollab.model.dto.space.analyse.SpaceAnalyseRequest;
 import com.tlm.storecollab.model.dto.space.analyse.SpaceTopNCapacityUsedMostRequest;
 import com.tlm.storecollab.model.dto.space.analyse.SpaceUserUploadBehaviorAnalyseRequest;
-import com.tlm.storecollab.model.entity.Picture;
 import com.tlm.storecollab.model.entity.Space;
 import com.tlm.storecollab.model.entity.User;
-import com.tlm.storecollab.model.vo.PictureVO;
 import com.tlm.storecollab.model.vo.space.analyse.*;
 import com.tlm.storecollab.service.PictureService;
 import com.tlm.storecollab.service.SpaceAnalyseService;
@@ -27,13 +13,9 @@ import com.tlm.storecollab.service.SpaceService;
 import com.tlm.storecollab.service.UserService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
-import javax.xml.transform.Result;
-import java.util.Arrays;
-import java.util.Date;
 import java.util.List;
 
 /**

@@ -15,6 +15,7 @@ import com.tlm.storecollab.service.UserService;
 import com.tlm.storecollab.model.vo.LoginUserVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
@@ -36,12 +37,12 @@ public class UserController {
      * @return
      */
     @PostMapping("/register")
-    public BaseResponse<Long> register(@RequestBody UserRegisterRequest request) {
+    public BaseResponse<Long> register(@RequestPart("file") MultipartFile multipartFile, UserRegisterRequest request) {
 
         ThrowUtils.throwIf(ObjectUtil.isEmpty(request), ErrorCode.NULL_ERROR);
 
         // 调用 UserService 进行注册
-        long userId = userService.register(request);
+        long userId = userService.register(multipartFile, request);
         return ResultUtils.success(userId);
     }
 
@@ -103,16 +104,15 @@ public class UserController {
         ThrowUtils.throwIf(ObjectUtil.isEmpty(userAddRequest), ErrorCode.NULL_ERROR);
 
         // 调用 UserService 进行注册
-        User user = new User();
-        BeanUtil.copyProperties(userAddRequest, user);
-        boolean save = userService.save(user);
-        ThrowUtils.throwIf(!save, ErrorCode.SYSTEM_ERROR, "用户注册失败");
-        return ResultUtils.success(user.getId());
+        UserRegisterRequest userRegisterRequest = new UserRegisterRequest();
+        BeanUtil.copyProperties(userAddRequest, userRegisterRequest);
+        long newUserId = userService.register(userRegisterRequest);
+        return ResultUtils.success(newUserId);
     }
 
     @PostMapping("/delete")
     @AuthCheck(mustRole = "admin")
-    public BaseResponse<Boolean> deleteUser(DeleteRequest deleteRequest){
+    public BaseResponse<Boolean> deleteUser(@RequestBody DeleteRequest deleteRequest){
         ThrowUtils.throwIf(ObjectUtil.isEmpty(deleteRequest), ErrorCode.NULL_ERROR);
         Long id = deleteRequest.getId();
         ThrowUtils.throwIf(ObjectUtil.isNull(id), ErrorCode.PARAMS_ERROR);

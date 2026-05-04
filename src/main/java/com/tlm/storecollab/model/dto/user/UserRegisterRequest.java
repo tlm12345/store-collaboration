@@ -21,5 +21,20 @@ public class UserRegisterRequest implements Serializable {
      */
     private String confirmPassword;
 
+    /**
+     * 用户图像
+     */
+    private String userAvatar;
+
+    /**
+     * 用户昵称
+     */
+    private String userName;
+
+    /**
+     * 用户简介
+     */
+    private String userProfile;
+
 
 }

@@ -17,6 +17,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpSession;
 
 @Aspect
 @Component
@@ -35,7 +36,8 @@ public class AuthInterceptor {
         // 获取当前用户所具有的权限
         RequestAttributes requestAttributes = RequestContextHolder.currentRequestAttributes();
         HttpServletRequest request = ((ServletRequestAttributes) requestAttributes).getRequest();
-        Object attribute = request.getSession().getAttribute(UserConstant.USER_LOGIN_STATE);
+        HttpSession session = request.getSession();
+        Object attribute = session.getAttribute(UserConstant.USER_LOGIN_STATE);
         ThrowUtils.throwIf(ObjectUtil.isNull(attribute), ErrorCode.NOT_LOGIN);
         User loginUser = (User) attribute;
         String loginUserRole = loginUser.getUserRole();

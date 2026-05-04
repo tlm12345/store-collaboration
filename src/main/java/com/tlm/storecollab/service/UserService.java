@@ -9,6 +9,7 @@ import com.tlm.storecollab.model.dto.user.UserLoginRequest;
 import com.tlm.storecollab.model.dto.user.UserRegisterRequest;
 import com.tlm.storecollab.model.vo.LoginUserVO;
 import com.tlm.storecollab.model.vo.UserVO;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -20,6 +21,11 @@ public interface UserService extends IService<User> {
      * @return
      */
     long register(UserRegisterRequest request);
+
+    /**
+     * 用户注册 (上传图片的情况)
+     */
+    long register(MultipartFile file, UserRegisterRequest request);
 
     /**
      * 用户登录
